@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BirdTyping</title>
+    <style>
+        :root {
+            --background-color: #1a1a1a;
+            --Button-color: #333;
+            --text-color: #667;
+            --typed: #e0e0e0;
+            --error-color: #ff4444;
+            --completed-color: #4CAF50;
+        }
+        .light-mode {
+            --background-color: #fcfcfc;
+            --Button-color: #c7c7c7;
+            --text-color: #4d4d4d;
+            --typed: #000000;
+            --error-color: #ff4444;
+            --completed-color: #4CAF50;
+        }
+        body {
+            background-color: var(--background-color);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            font-weight: normal;
+            overflow: hidden;
+        }
+
+        .center-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .typing-container {
+            color: var(--white);
+            font-size: 2rem;
+            white-space: pre;
+            display: inline-block;
+            position: relative;
+            transition: transform 0.1s ease-out;
+        }
+
+        .character {
+            display: inline-block;
+            position: relative;
+        }
+
+        .current {
+            color: var(--text-color);
+        }
+
+        .current::after {
+            content: "";
+            position: absolute;
+            right: 17px;
+            width: 2px;
+            height: 1em;
+            background: var(--typed);
+            animation: blink 1s infinite;
+        }
+
+        .upcoming {
+            color: var(--text-color);
+        }
+
+        .typed {
+            color: var(--typed);
+        }
+
+        .error {
+            color: var(--error-color) !important;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+
+        .completed {
+            color: var(--completed-color);
+            position: fixed;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .stats {
+            color: var(--typed);
+            position: fixed;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 1.2rem;
+        }
+
+        .restart-btn {
+            position: fixed;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 16px;
+            background: var(--Button-color);
+            color: var(--typed);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 1.4rem;
+            outline: none;
+        }
+
+        .restart-btn:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px var(--text-color);
+        }
+        
+        .final-stats {
+            color: var(--completed-color);
+            font-size: 1.5rem;
+            text-align: center;
+            margin-top: 20px;
+            opacity: 1;
+        }
+        #theme-switch {
+            height: 50px;
+            width: 50px;
+            padding: 0;
+            border-radius: 50%;
+            background-color: var(--Button-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            outline: none;
+            border: none;
+            transition: background-color 0.6s ease;
+        }
+        #theme-switch svg {
+            fill: var(--typed);
+        }
+        #theme-switch svg:last-child {
+            display: none;
+        }
+        .light-mode #theme-switch svg:first-child {
+            display: none;
+        }
+        .light-mode #theme-switch svg:last-child {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <button id="theme-switch">
+            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M480-280q-83 0-141.5-58.5T280-480q0-83 58.5-141.5T480-680q83 0 141.5 58.5T680-480q0 83-58.5 141.5T480-280ZM200-440H40v-80h160v80Zm720 0H760v-80h160v80ZM440-760v-160h80v160h-80Zm0 720v-160h80v160h-80ZM256-650l-101-97 57-59 96 100-52 56Zm492 496-97-101 53-55 101 97-57 59Zm-98-550 97-101 59 57-100 96-56-52ZM154-212l101-97 55 53-97 101-59-57Z"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M480-120q-150 0-255-105T120-480q0-150 105-255t255-105q14 0 27.5 1t26.5 3q-41 29-65.5 75.5T444-660q0 90 63 153t153 63q55 0 101-24.5t75-65.5q2 13 3 26.5t1 27.5q0 150-105 255T480-120Z"/></svg>
+        </button>
+    </header>
+    <div class="stats">
+        <span id="wpm">0 WPM</span> | 
+        <span id="accuracy">100%</span> | 
+        <span id="timer">30s</span>
+    </div>
+
+    <div class="center-container">
+        <div class="typing-container"></div>
+    </div>
+    
+    <button class="restart-btn" onclick="restartTest()" id="restartBtn">New Test</button>
+    <div class="completed"></div>
+    <div class="final-stats" id="finalStats"></div>
+
+    <script src="wordbank.js"></script>
+    <script>
+        // DOM elements
+        const container = document.querySelector('.typing-container');
+        const completed = document.querySelector('.completed');
+        const restartBtn = document.getElementById('restartBtn');
+        const wpmDisplay = document.getElementById('wpm');
+        const accuracyDisplay = document.getElementById('accuracy');
+        const timerDisplay = document.getElementById('timer');
+        const finalStats = document.getElementById('finalStats');
+        const themeSwitch = document.getElementById('theme-switch');
+
+        // Test variables
+        let testEnded = false;
+        let testTimeout = null;
+        let currentIndex = 0;
+        let errorState = false;
+        let startTime = null;
+        let correctKeystrokes = 0;
+        let totalKeystrokes = 0;
+        let timerInterval = null;
+        let sampleText = generateRandomText();
+        let lightmode = localStorage.getItem('lightmode');
+
+        // Light/Dark mode functionality
+        const enableLightMode = () => {
+            document.body.classList.add('light-mode');
+            localStorage.setItem('lightmode', 'active');
+        };
+
+        const disableLightMode = () => {
+            document.body.classList.remove('light-mode');
+            localStorage.setItem('lightmode', null);
+        };
+
+        if (lightmode === 'active') {
+            enableLightMode();
+        }
+
+        themeSwitch.addEventListener("click", () => {
+            lightmode = localStorage.getItem('lightmode');
+            themeSwitch.blur();
+            if (lightmode !== "active") {
+                enableLightMode();
+            } else {
+                disableLightMode();
+            }
+        });
+
+        // Generate random text with 100 items
+        function generateRandomText() {
+            const shuffled = [...wordBank].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, 100).join(" ");
+        }
+
+        // Initialize the test
+        function initTest() {
+            // Reset container and variables
+            container.innerHTML = '';
+            currentIndex = 0;
+            errorState = false;
+            startTime = null;
+            correctKeystrokes = 0;
+            totalKeystrokes = 0;
+            clearInterval(timerInterval);
+            completed.textContent = '';
+            
+            // Reset stats display
+            wpmDisplay.textContent = '0 WPM';
+            accuracyDisplay.textContent = '100%';
+            timerDisplay.textContent = '30s';
+            
+            // Generate new text
+            sampleText = generateRandomText();
+
+            // Create character elements
+            sampleText.split('').forEach((char, index) => {
+                const span = document.createElement('span');
+                span.className = 'character upcoming';
+                span.textContent = char === ' ' ? '\u00A0' : char;
+                container.appendChild(span);
+            });
+
+            updateDisplay();
+            testEnded = false;
+            finalStats.textContent = '';
+            container.style.display = 'inline-block';
+        }
+
+        // Start the test timer
+        function startTest() {
+            startTime = Date.now();
+            timerInterval = setInterval(updateStats, 100);
+            testTimeout = setTimeout(endTest, 30000);
+        }
+
+        function endTest() {
+            testEnded = true;
+            clearInterval(timerInterval);
+            clearTimeout(testTimeout);
+            
+            const elapsedSeconds = Math.min((Date.now() - startTime) / 1000, 30);
+            const minutes = elapsedSeconds / 60;
+            
+            const wpm = Math.floor((correctKeystrokes / 5) / minutes) || 0;
+            const accuracy = totalKeystrokes > 0 
+                ? Math.floor((correctKeystrokes / totalKeystrokes) * 100)
+                : 100;
+
+            container.style.display = 'none';
+            finalStats.innerHTML = `
+                Time's up!<br>
+                Final WPM: ${wpm}<br>
+                Accuracy: ${accuracy}%
+            `;
+        }
+
+        // Update statistics
+        function updateStats() {
+            if (!startTime || testEnded) return;
+            
+            const elapsedSeconds = (Date.now() - startTime) / 1000;
+            const remaining = Math.max(0, 30 - elapsedSeconds);
+            
+            // Update timer display
+            timerDisplay.textContent = `${Math.floor(remaining)}s`;
+            
+            // Auto-end test at 0 seconds
+            if (remaining <= 0) {
+                endTest();
+                return;
+            }
+            
+            const minutes = elapsedSeconds / 30;
+            const wpm = Math.floor((correctKeystrokes / 5) / minutes) || 0;
+            wpmDisplay.textContent = `${wpm} WPM`;
+            
+            const accuracy = totalKeystrokes > 0 
+                ? Math.floor((correctKeystrokes / totalKeystrokes) * 100) 
+                : 100;
+            accuracyDisplay.textContent = `${accuracy}%`;
+        }
+
+        // Update the display
+        function updateDisplay() {
+            const characters = document.querySelectorAll('.character');
+            
+            characters.forEach((char, index) => {
+                char.className = 'character';
+                if (index < currentIndex) char.classList.add('typed');
+                if (index === currentIndex) char.classList.add('current');
+                if (index > currentIndex) char.classList.add('upcoming');
+                if (index === currentIndex && errorState) char.classList.add('error');
+            });
+
+            if (characters[currentIndex]) {
+                const charPosition = characters[currentIndex].offsetLeft + 
+                                   characters[currentIndex].offsetWidth/2;
+                const translateX = container.offsetWidth/2 - charPosition;
+                container.style.transform = `translateX(${translateX}px)`;
+            }
+        }
+
+        // Restart the test
+        function restartTest() {
+            initTest();
+            updateDisplay();
+            // Remove focus from button after click
+            restartBtn.blur();
+        }
+
+        // Handle key presses
+        document.addEventListener('keydown', (e) => {
+            if (testEnded || currentIndex >= sampleText.length) return;
+
+            // Start timer on first keypress
+            if (currentIndex === 0 && !startTime) {
+                startTest();
+            }
+
+            // Ignore modifier keys
+            if (e.key.length > 1 || e.ctrlKey || e.altKey || e.metaKey || e.key === 'Shift') {
+                return;
+            }
+
+            totalKeystrokes++;
+            const inputKey = e.key;
+            
+            if (inputKey === sampleText[currentIndex]) {
+                correctKeystrokes++;
+                errorState = false;
+                currentIndex++;
+                
+                if (currentIndex >= sampleText.length) {
+                    clearInterval(timerInterval);
+                    completed.textContent = "Test completed! Click 'New Test' to try again.";
+                }
+            } else {
+                errorState = true;
+            }
+
+            updateDisplay();
+            updateStats();
+        });
+
+        // Initialize on load
+        initTest();
+        window.addEventListener('resize', updateDisplay);
+    </script>
+</body>
+</html>
