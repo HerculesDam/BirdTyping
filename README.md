@@ -1,4 +1,3 @@
-BirdTyping
 BirdTyping is a minimalist typing test designed to help you type faster and more accurately — especially useful for programmers.
 
 ---
@@ -48,4 +47,4 @@ Monospace font for accurate character alignment
 
 ---
 
-Developed by Hércules Dâmaso (@Pombos) 
+Developed by Hércules Dâmaso (HerculesDam) 
